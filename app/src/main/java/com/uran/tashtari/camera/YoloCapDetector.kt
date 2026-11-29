@@ -19,7 +19,7 @@ class YoloCapDetector(
     context: Context,
     modelAsset: String = "best.onnx",
     private val inputSize: Int = 416,
-    private val confThreshold: Float = 0.40f,
+    private val confThreshold: Float = 0.25f,
     private val iouThreshold: Float = 0.45f,
     private val maxCandidates: Int = 5
 ) : CandidateDetector {

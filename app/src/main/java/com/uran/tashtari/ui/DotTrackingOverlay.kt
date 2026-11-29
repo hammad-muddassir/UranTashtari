@@ -38,7 +38,7 @@ fun DotTrackingOverlay(result: DotVisionPipeline.Result?, modifier: Modifier = M
             val point = Offset(left + candidate.cx * shownWidth, top + candidate.cy * shownHeight)
             drawCircle(
                 color = Color.Yellow,
-                radius = max(candidate.radius * shownWidth * 2f, 8f),
+                radius = max(candidate.radius * shownWidth * 1f, 8f),
                 center = point,
                 style = Stroke(width = stroke * 0.6f)
             )

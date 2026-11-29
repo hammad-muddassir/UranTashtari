@@ -44,7 +44,7 @@ class DotVisionPipeline(
     fun selectAt(x: Float, y: Float, nowMs: Long = SystemClock.elapsedRealtime()): Result? {
         if (x !in 0f..1f || y !in 0f..1f) return null
         val current = latestResult ?: return null
-        if (nowMs < current.frameTimeMs || nowMs - current.frameTimeMs > 300L) return null
+        if (nowMs < current.frameTimeMs || nowMs - current.frameTimeMs > 1000L) return null
         val candidate = current.candidates.minByOrNull { distance(it.cx, it.cy, x, y) } ?: return null
         if (distance(candidate.cx, candidate.cy, x, y) > max(0.035f, candidate.radius * 3f)) return null
         return refresh(current, tracker.select(candidate, nowMs))

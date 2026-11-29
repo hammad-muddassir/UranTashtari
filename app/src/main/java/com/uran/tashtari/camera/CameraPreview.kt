@@ -32,6 +32,9 @@ import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withContext
 import kotlin.math.min
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.filterNotNull
 
 @Composable
 fun CameraPreview(
@@ -63,36 +66,43 @@ fun CameraPreview(
 
     LaunchedEffect(url) {
         frame = null
-        while (isActive) {
-            try {
-                message = "Connecting..."
-                var count = 0
-                var windowStart = System.currentTimeMillis()
-                mjpegFrames(url).conflate().collect { bmp ->
-                    // Image analysis can be CPU-heavy; keep it off the Compose/UI thread.
-                    withContext(Dispatchers.Default) { latestOnFrame(bmp) }
-                    frame = bmp.asImageBitmap()
-                    size = "${bmp.width}x${bmp.height}"
-                    message = ""
-                    count++
-                    val now = System.currentTimeMillis()
-                    if (now - windowStart >= 1000) {
-                        fps = count * 1000f / (now - windowStart)
-                        count = 0
-                        windowStart = now
+        val visionInbox = MutableStateFlow<Bitmap?>(null)
+        val visionJob = launch(Dispatchers.Default) {
+            visionInbox.filterNotNull().collect { bmp -> latestOnFrame(bmp) }
+        }
+        try {
+            while (isActive) {
+                try {
+                    message = "Connecting..."
+                    var count = 0
+                    var windowStart = System.currentTimeMillis()
+                    mjpegFrames(url).conflate().collect { bmp ->
+                        visionInbox.value = bmp          // YOLO sirf latest frame leta hai
+                        frame = bmp.asImageBitmap()      // screen foran update
+                        size = "${bmp.width}x${bmp.height}"
+                        message = ""
+                        count++
+                        val now = System.currentTimeMillis()
+                        if (now - windowStart >= 1000) {
+                            fps = count * 1000f / (now - windowStart)
+                            count = 0
+                            windowStart = now
+                        }
                     }
+                    message = "Stream ended. Retrying..."
+                    reconnects++
+                    fps = 0f
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    message = "Stream lost: ${e.message}. Retrying..."
+                    reconnects++
+                    fps = 0f
                 }
-                message = "Stream ended. Retrying..."
-                reconnects++
-                fps = 0f
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                message = "Stream lost: ${e.message}. Retrying..."
-                reconnects++
-                fps = 0f
+                delay(2000)
             }
-            delay(2000)
+        } finally {
+            visionJob.cancel()
         }
     }
 
