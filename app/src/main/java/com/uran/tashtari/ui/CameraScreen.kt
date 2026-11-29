@@ -28,6 +28,12 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.withContext
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.ui.platform.LocalContext
+import com.uran.tashtari.camera.CandidateDetector
+import com.uran.tashtari.camera.ClassicCandidateDetector
+import com.uran.tashtari.camera.DotTracker
+import com.uran.tashtari.camera.YoloCapDetector
 
 const val DEFAULT_CAMERA_URL = "http://192.168.4.1/stream"
 
@@ -35,7 +41,18 @@ const val DEFAULT_CAMERA_URL = "http://192.168.4.1/stream"
 fun CameraScreen(modifier: Modifier = Modifier) {
     var urlInput by remember { mutableStateOf(DEFAULT_CAMERA_URL) }
     var activeUrl by remember { mutableStateOf(DEFAULT_CAMERA_URL) }
-    val pipeline = remember(activeUrl) { DotVisionPipeline() }
+    val appContext = LocalContext.current.applicationContext
+    val setup: Pair<CandidateDetector, String?> = remember(activeUrl) {
+        try {
+            YoloCapDetector(appContext) to null
+        } catch (e: Throwable) {
+            ClassicCandidateDetector() to (e.message ?: "model load failed")
+        }
+    }
+    val pipeline = remember(setup) {
+        DotVisionPipeline(setup.first, DotTracker(minTargetConfidence = 0.4f))
+    }
+    DisposableEffect(pipeline) { onDispose { pipeline.close() } }
     val resultFlow = remember { MutableStateFlow<DotVisionPipeline.Result?>(null) }
     val errorFlow = remember { MutableStateFlow<String?>(null) }
     val visionResult by resultFlow.collectAsState()
@@ -92,7 +109,8 @@ fun CameraScreen(modifier: Modifier = Modifier) {
         }
 
         Panel {
-            SectionLabel("BLACK DOT TRACKING")
+            SectionLabel("CAP TRACKING (YOLO)")
+            setup.second?.let { Text("YOLO model failed, using old detector: $it", color = Color(0xFFFF8A80), fontSize = 12.sp) }
             Spacer(Modifier.height(8.dp))
             val result = visionResult
             val track = result?.track
@@ -120,8 +138,8 @@ fun CameraScreen(modifier: Modifier = Modifier) {
                 val guidance = when {
                     track.state == TrackState.LOST -> "Target lost. Tap a visible dot to select again."
                     track.state == TrackState.NO_TARGET && track.candidates > 1 ->
-                        "Multiple dots found. Tap the user's dot to select it."
-                    track.state == TrackState.NO_TARGET -> "Searching for a black dot surrounded by a white cap."
+                        "Multiple caps found. Tap the user's cap to select it."
+                    track.state == TrackState.NO_TARGET -> "Searching for a white cap."
                     else -> "Tap a different dot only when you intend to change the selected target."
                 }
                 Text(guidance, color = Muted, fontSize = 12.sp)
