@@ -193,6 +193,8 @@ fun ControlScreen(
                 )
             }
 
+            AutoHoldPanel(state = state, armed = armed)
+
             Panel {
                 Row(
                     Modifier.fillMaxWidth(),

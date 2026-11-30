@@ -31,6 +31,18 @@ class UranAppState(
     var pitch by mutableIntStateOf(0)
     var yaw by mutableIntStateOf(0)
 
+    // Camera auto-hold: only adds to the pilot's roll/pitch; never touches throttle.
+    var autoHold by mutableStateOf(false)
+    var autoRoll by mutableIntStateOf(0)
+    var autoPitch by mutableIntStateOf(0)
+    var autoUpdatedAt by mutableLongStateOf(0L)
+
+    fun setAuto(roll: Int, pitch: Int) {
+        autoRoll = roll
+        autoPitch = pitch
+        autoUpdatedAt = SystemClock.elapsedRealtime()
+    }
+
     var throttleSelected by mutableIntStateOf(0)
     var throttleTransmitted by mutableIntStateOf(0)
 
@@ -140,6 +152,9 @@ class UranAppState(
         pitch = 0
         yaw = 0
         throttleSelected = 0
+        autoHold = false
+        autoRoll = 0
+        autoPitch = 0
     }
 
     fun noteBleWrite(packet: String) {

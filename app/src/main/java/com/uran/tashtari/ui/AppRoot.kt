@@ -140,10 +140,16 @@ fun AppRoot(modifier: Modifier = Modifier) {
         while (true) {
             seq = (seq + 1) and 0xFF
             val manual = state.flightTestSelected && tab == FLIGHT_TAB && foreground && !state.stopped
+            // Pilot touching roll/pitch cancels auto-hold; stale vision data counts as zero.
+            if (state.autoHold && (state.roll != 0 || state.pitch != 0)) state.autoHold = false
+            val autoFresh = manual && state.flightArmed && state.autoHold &&
+                SystemClock.elapsedRealtime() - state.autoUpdatedAt <= 300L
+            val autoRoll = if (autoFresh) state.autoRoll else 0
+            val autoPitch = if (autoFresh) state.autoPitch else 0
             val cmd = DroneCommand(
                 seq = seq,
-                roll = if (manual) state.roll else 0,
-                pitch = if (manual) state.pitch else 0,
+                roll = if (manual) (state.roll + autoRoll).coerceIn(-20, 20) else 0,
+                pitch = if (manual) (state.pitch + autoPitch).coerceIn(-20, 20) else 0,
                 yaw = if (manual) state.yaw else 0,
                 throttle = if (manual && state.flightArmed) state.throttleSelected else 0,
                 flightMode = manual
