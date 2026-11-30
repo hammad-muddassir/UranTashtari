@@ -140,7 +140,7 @@ fun CameraScreen(modifier: Modifier = Modifier) {
                     track.state == TrackState.NO_TARGET && track.candidates > 1 ->
                         "Multiple caps found. Tap the user's cap to select it."
                     track.state == TrackState.NO_TARGET -> "Searching for a white cap."
-                    else -> "Tap a different dot only when you intend to change the selected target."
+                    else -> "Tap a different cap only when you intend to change the selected target."
                 }
                 Text(guidance, color = Muted, fontSize = 12.sp)
             }
